@@ -505,8 +505,8 @@
         <div class="kpi-card">
           <div class="kpi-icon" style="background:#fef3c7; color:#d97706;">🏠</div>
           <div>
-            <div class="kpi-num" id="kpiFamilias">40</div>
-            <div class="kpi-lbl">Familias</div>
+            <div class="kpi-num" id="kpiFamilias">29</div>
+            <div class="kpi-lbl">Familias <span id="kpiSolosSub" style="font-size:11px; color:#64748b;"></span></div>
           </div>
         </div>
         <div class="kpi-card">
@@ -2045,11 +2045,16 @@
       const minG = Math.min(...stats.map(x => x.total));
       const pctAsisGlobal = totP > 0 ? Math.round((totPres * 100) / totP) : 0;
 
+      const totalFamReales = stats.reduce((s, x) => s + x.fam2, 0);
+      const totalSolosReales = stats.reduce((s, x) => s + x.solos, 0);
+
       // KPIs Superiores
       document.getElementById('kpiTotal').textContent = totP;
       document.getElementById('kpiPresSub').textContent = totPres > 0 ? `(${totPres} presentes)` : '';
       document.getElementById('kpiLideres').textContent = totL;
-      document.getElementById('kpiFamilias').textContent = totU;
+      document.getElementById('kpiFamilias').textContent = totalFamReales;
+      const solosSubEl = document.getElementById('kpiSolosSub');
+      if (solosSubEl) solosSubEl.textContent = `(+${totalSolosReales} solos)`;
       document.getElementById('kpiBalance').textContent = `±${maxG - minG}`;
 
       // Badges Sidebar
