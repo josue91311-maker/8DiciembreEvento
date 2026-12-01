@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎡 Ruleta Gigante de Premios · Sorteo de Familias</title>
+  <style>
+    :root {
+      --bg1: #090d1f;
+      --bg2: #141b3a;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 25% 15%, #1e295b 0%, #0b1026 52%, #050814 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+      overflow-x: hidden;
+    }
+    #confettiCanvas {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      pointer-events: none; z-index: 9998;
+    }
+    .wrap { max-width: 1420px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 2; }
+
+    .topbar {
+      background: linear-gradient(135deg, rgba(30,58,138,0.65), rgba(124,58,237,0.45), rgba(15,23,42,0.85));
+      border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      padding: 16px 22px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    .topbar h1 {
+      font-size: 22px; font-weight: 900; letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #fde047, #ffffff, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .topbar p { font-size: 12.5px; color: #cbd5e1; margin-top: 3px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      border: none; border-radius: 10px; padding: 9px 14px; font-size: 12.5px; font-weight: 800;
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); opacity: 0.95; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-glass { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22); }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24, #eab308);
+      color: #0f172a; box-shadow: 0 6px 22px rgba(251, 191, 36, 0.45);
+    }
+    .btn-spin {
+      width: 100%; max-width: 360px; padding: 15px 28px; font-size: 17px; font-weight: 900;
+      border-radius: 999px; letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #f59e0b, #ef4444, #ec4899, #f59e0b);
+      background-size: 240% 100%;
+      color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+      box-shadow: 0 10px 35px rgba(239, 68, 68, 0.45);
+      animation: glowBtn 3s linear infinite;
+      justify-content: center;
+    }
+    @keyframes glowBtn {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 240% 50%; }
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .stage-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.35);
+      position: relative;
+    }
+    .active-prize-banner {
+      background: linear-gradient(90deg, rgba(251,191,36,0.2), rgba(234,179,8,0.08));
+      border: 1px solid rgba(251,191,36,0.45);
+      padding: 8px 18px; border-radius: 999px;
+      font-size: 14px; font-weight: 800; color: #fde047;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .wheel-shell {
+      position: relative;
+      width: min(580px, 90vw);
+      height: min(580px, 90vw);
+      display: flex; align-items: center; justify-content: center;
+    }
+    #wheelCanvas {
+      width: 100%; height: 100%;
+      filter: drop-shadow(0 16px 36px rgba(0,0,0,0.65));
+    }
+    .pointer-wrap {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      z-index: 10; transform-origin: top center; transition: transform 0.06s ease;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.7));
+    }
+    .pointer-wrap.tick { transform: translateX(-50%) rotate(-18deg); }
+
+    .center-hub {
+      position: absolute; width: 82px; height: 82px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b 60%, #92400e 100%);
+      border: 4px solid #fff;
+      box-shadow: 0 0 0 6px rgba(251,191,36,0.3), 0 8px 20px rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 900; color: #0f172a;
+      cursor: pointer; user-select: none; z-index: 8;
+      transition: transform 0.15s;
+    }
+    .center-hub:hover { transform: scale(1.08); }
+    .center-hub:active { transform: scale(0.95); }
+
+    .live-ticker {
+      font-size: 15px; font-weight: 800; color: #e2e8f0; min-height: 24px;
+      text-align: center; letter-spacing: 0.01em;
+    }
+
+    .side-col { display: flex; flex-direction: column; gap: 14px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px 18px; backdrop-filter: blur(8px);
+    }
+    .panel-title {
+      font-size: 14.5px; font-weight: 800; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .inp {
+      flex: 1; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(15,23,42,0.7);
+      color: #fff; font-size: 13px; outline: none;
+    }
+    .inp:focus { border-color: #fbbf24; }
+    .prize-list, .winners-list { display: flex; flex-direction: column; gap: 7px; max-height: 230px; overflow-y: auto; }
+    .prize-item {
+      padding: 9px 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .prize-item:hover { background: rgba(255,255,255,0.1); }
+    .prize-item.active {
+      border-color: #fbbf24; background: rgba(251,191,36,0.16);
+      box-shadow: 0 0 0 1px rgba(251,191,36,0.4);
+    }
+    .prize-item.done { opacity: 0.55; text-decoration: line-through; }
+    .small-btn {
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08);
+      color: #e2e8f0; border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .small-btn:hover { background: rgba(255,255,255,0.18); }
+
+    .opt-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12.5px; padding: 6px 0; color: #e2e8f0;
+    }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .fchip {
+      padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.07);
+      color: #e2e8f0; cursor: pointer;
+    }
+    .fchip.active { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+
+    .winner-item {
+      padding: 9px 12px; border-radius: 11px;
+      background: linear-gradient(90deg, rgba(16,185,129,0.16), rgba(15,23,42,0.55));
+      border: 1px solid rgba(52,211,153,0.35);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    /* MODAL CELEBRACIÓN GANADOR */
+    .win-modal-bg {
+      display: none; position: fixed; inset: 0; z-index: 9990;
+      background: rgba(5, 8, 22, 0.78); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    .win-modal-card {
+      background: linear-gradient(145deg, #1e1b4b 0%, #0f172a 60%, #172554 100%);
+      border: 2px solid #fbbf24;
+      border-radius: 24px; max-width: 520px; width: 100%; padding: 30px 26px;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(251, 191, 36, 0.35), 0 25px 60px rgba(0,0,0,0.7);
+      animation: popWinner 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popWinner {
+      0% { transform: scale(0.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .trophy { font-size: 62px; line-height: 1; margin-bottom: 10px; animation: floatTrophy 1.6s ease-in-out infinite; }
+    @keyframes floatTrophy {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .win-name {
+      font-size: 30px; font-weight: 900; margin: 8px 0;
+      background: linear-gradient(90deg, #fde047, #ffffff, #fbbf24);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .win-prize {
+      display: inline-block; margin: 10px 0 14px; padding: 8px 18px; border-radius: 999px;
+      background: rgba(251,191,36,0.2); border: 1px solid #fbbf24;
+      font-size: 16px; font-weight: 800; color: #fde047;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="wrap">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div>
+        <h1>🎡 Ruleta Gigante de Premios · Familias del Evento</h1>
+        <p>Cada gajo representa 1 familia completa (respetando tus vínculos familiares y equipos Rojo, Azul, Amarillo y Verde)</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-glass" id="btnSound" onclick="toggleSound()">🔊 Sonido: ON</button>
+        <button class="btn btn-glass" onclick="restaurarParticipantes()">↻ Restaurar Familias</button>
+        <button class="btn btn-glass" onclick="volverEquipos()">← Volver a Equipos</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- ESCENARIO RULETA -->
+      <div class="stage-card">
+        <div class="active-prize-banner">
+          <span>🎁 Premio en juego:</span>
+          <span id="lblPremioActual">Canasta Navideña</span>
+        </div>
+
+        <div class="wheel-shell">
+          <div id="pointerEl" class="pointer-wrap">
+            <svg width="46" height="54" viewBox="0 0 46 54">
+              <defs>
+                <linearGradient id="ptrGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="55%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+              <path d="M23 52 L4 12 C2 6 7 2 13 2 L33 2 C39 2 44 6 42 12 Z" fill="url(#ptrGrad)" stroke="#ffffff" stroke-width="3"/>
+              <circle cx="23" cy="14" r="5" fill="#ffffff"/>
+            </svg>
+          </div>
+          <canvas id="wheelCanvas"></canvas>
+          <div class="center-hub" onclick="girarRuleta()" title="¡Haz clic para girar!">GIRAR</div>
+        </div>
+
+        <div id="liveTicker" class="live-ticker">Listo para girar · <span id="lblCountRuleta">0</span> familias en la ruleta</div>
+
+        <button id="btnSpin" class="btn btn-spin" onclick="girarRuleta()">
+          🎰 ¡GIRAR LA RULETA!
+        </button>
+      </div>
+
+      <!-- PANEL DERECHO: PREMIOS, OPCIONES Y GANADORES -->
+      <div class="side-col">
+        <!-- PREMIOS -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>🎁 Lista de Premios</span>
+            <span style="font-size:11.5px; color:var(--muted);">Haz clic para seleccionar</span>
+          </div>
+          <div class="input-row">
+            <input id="inpNuevoPremio" class="inp" type="text" placeholder="Ej. Canasta Navideña, Licuadora, Panetón..." onkeydown="if(event.key==='Enter') agregarPremio()" />
+            <button class="btn btn-gold" onclick="agregarPremio()">+ Agregar</button>
+          </div>
+          <div id="prizeList" class="prize-list"></div>
+        </div>
+
+        <!-- CONFIGURACIÓN Y FILTRO DE FAMILIAS -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>⚙️ Opciones del Sorteo</span>
+            <span id="lblParticipantesBadge" style="font-size:11.5px; color:#fde047;">0 familias</span>
+          </div>
+          <label class="opt-row" style="cursor:pointer;">
+            <span>Sacar familia de la ruleta al ganar (no repetir)</span>
+            <input type="checkbox" id="chkNoRepetir" checked onchange="guardarPremiosState()" />
+          </label>
+          <label class="opt-row" style="cursor:pointer;">
+            <span>Incluir Pastores en el sorteo</span>
+            <input type="checkbox" id="chkIncluirPastores" onchange="reconstruirParticipantes()" />
+          </label>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">Filtrar por equipo:</div>
+          <div class="filter-chips" id="filterChips">
+            <button class="fchip active" onclick="setFiltroEquipo(-1, this)">Todos</button>
+            <button class="fchip" onclick="setFiltroEquipo(0, this)">🔴 Rojo</button>
+            <button class="fchip" onclick="setFiltroEquipo(1, this)">🔵 Azul</button>
+            <button class="fchip" onclick="setFiltroEquipo(2, this)">🟡 Amarillo</button>
+            <button class="fchip" onclick="setFiltroEquipo(3, this)">🟢 Verde</button>
+          </div>
+        </div>
+
+        <!-- HISTORIAL DE GANADORES -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>🏆 Ganadores (<span id="lblWinCount">0</span>)</span>
+            <div style="display:flex; gap:6px;">
+              <button class="small-btn" onclick="copiarGanadores()">📋 Copiar</button>
+              <button class="small-btn" onclick="limpiarGanadores()">🗑 Limpiar</button>
+            </div>
+          </div>
+          <div id="winnersList" class="winners-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CELEBRACIÓN GANADOR -->
+  <div id="winModal" class="win-modal-bg" onclick="cerrarWinModal()">
+    <div class="win-modal-card" onclick="event.stopPropagation()">
+      <div class="trophy">🏆</div>
+      <div style="font-size:13px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#94a3b8;">¡FELICIDADES A LA FAMILIA GANADORA!</div>
+      <div id="winModalName" class="win-name">Familia</div>
+      <div id="winModalTeam" style="font-size:13.5px; font-weight:700; color:#e2e8f0;"></div>
+      <div id="winModalPrize" class="win-prize">🎁 Premio</div>
+      <div id="winModalMembers" style="font-size:12.5px; color:#cbd5e1; margin-bottom:18px;"></div>
+      <button class="btn btn-gold" style="padding:11px 28px; font-size:14px;" onclick="cerrarWinModal()">✨ Continuar Sorteo</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_PEOPLE = 'grupos_evento_estado_v2';
+    const STORAGE_KEY_RULETA = 'grupos_evento_ruleta_v1';
+
+    const TEAM_COLORS = ['#dc2626', '#2563eb', '#ca8a04', '#16a34a', '#7c3aed'];
+    const TEAM_NAMES  = ['🔴 Equipo Rojo', '🔵 Equipo Azul', '🟡 Equipo Amarillo', '🟢 Equipo Verde', '🕊 Pastores'];
+    const SLICE_PALETTE = [
+      '#e11d48', '#2563eb', '#d97706', '#059669', '#7c3aed', '#0891b2',
+      '#dc2626', '#4f46e5', '#ca8a04', '#16a34a', '#9333ea', '#0284c7'
+    ];
+
+    const FALLBACK_PEOPLE = [{"familiaTag": "", "id": 1, "nombre": "Sarita Torres", "total": 5, "detalle": "hermana, cuñado (+2 no esp.)", "nombrados": 2, "lider": true, "grupo": 1}, {"familiaTag": "", "id": 2, "nombre": "Jesús Yaringaño", "total": 4, "detalle": "Mamá, Papá (+1 no esp.)", "nombrados": 2, "lider": true, "grupo": 2}, {"familiaTag": "", "id": 3, "nombre": "Josué Iraula", "total": 2, "detalle": "mamá", "nombrados": 1, "lider": true, "grupo": 0}, {"familiaTag": "", "id": 4, "nombre": "Ruby Gómez", "total": 2, "detalle": "mamá", "nombrados": 1, "lider": true, "grupo": 3}, {"familiaTag": "Zavaleta Salas", "id": 5, "nombre": "Viviana", "total": 1, "detalle": "Sola", "nombrados": 0, "lider": true, "grupo": 0}, {"familiaTag": "", "id": 6, "nombre": "Jesus Gutierrez", "total": 5, "detalle": "mamá, papá (+2 no esp.)", "nombrados": 2, "lider": false, "grupo": 2}, {"familiaTag": "", "id": 7, "nombre": "Dan Men", "total": 4, "detalle": "Mamá, Papá, hermano", "nombrados": 3, "lider": false, "grupo": 3}, {"familiaTag": "", "id": 8, "nombre": "Danilo", "total": 4, "detalle": "Mamá, Padre y hermano", "nombrados": 3, "lider": false, "grupo": 1}, {"familiaTag": "Jonny nati", "id": 9, "nombre": "Jhonny", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 0}, {"familiaTag": "Padillla", "id": 10, "nombre": "Sofia Padilla", "total": 3, "detalle": "mamá, papá (+1 no esp.)", "nombrados": 2, "lider": false, "grupo": 3}, {"familiaTag": "", "id": 11, "nombre": "Andres", "total": 3, "detalle": "mamá, papá", "nombrados": 2, "lider": false, "grupo": 2}, {"familiaTag": "", "id": 12, "nombre": "Enrique Esteban Cárdenas", "total": 3, "detalle": "mamá, papá", "nombrados": 2, "lider": false, "grupo": 0}, {"familiaTag": "", "id": 13, "nombre": "Jafeth", "total": 3, "detalle": "papá, mamá", "nombrados": 2, "lider": false, "grupo": 2}, {"familiaTag": "Alvarados", "id": 14, "nombre": "Jesús Alberto Alvarado Guillen", "total": 3, "detalle": "papá, mamá", "nombrados": 2, "lider": false, "grupo": 1}, {"familiaTag": "", "id": 15, "nombre": "Jesús Cocios", "total": 3, "detalle": "mamá, tía", "nombrados": 2, "lider": false, "grupo": 3}, {"familiaTag": "", "id": 16, "nombre": "Job Aguirre", "total": 3, "detalle": "papá, mamá", "nombrados": 2, "lider": false, "grupo": 1}, {"familiaTag": "", "id": 17, "nombre": "Juan Atenaza", "total": 3, "detalle": "papá, Mamá", "nombrados": 2, "lider": false, "grupo": 0}, {"familiaTag": "Zavaleta Salas", "id": 18, "nombre": "Santiago", "total": 3, "detalle": "mamá, papá", "nombrados": 2, "lider": false, "grupo": 0}, {"familiaTag": "", "id": 19, "nombre": "Yorch Jorge", "total": 3, "detalle": "Kelly, Papá", "nombrados": 2, "lider": false, "grupo": 2}, {"familiaTag": "", "id": 20, "nombre": "Luis (hijo hmna Lisset)", "total": 3, "detalle": "Mamá, Papá", "nombrados": 2, "lider": false, "grupo": 3}, {"familiaTag": "Jonny nati", "id": 21, "nombre": "Nati", "total": 3, "detalle": "+2 no esp. (1 + 1)", "nombrados": 0, "lider": false, "grupo": 0}, {"familiaTag": "Espinoza", "id": 22, "nombre": "Emmanuel", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 3}, {"familiaTag": "", "id": 23, "nombre": "Séfora", "total": 3, "detalle": "mamá, papá", "nombrados": 2, "lider": false, "grupo": 1}, {"familiaTag": "", "id": 24, "nombre": "Anilú", "total": 3, "detalle": "mamá, papá", "nombrados": 2, "lider": false, "grupo": 0}, {"familiaTag": "", "id": 25, "nombre": "Akemi", "total": 3, "detalle": "mamá, hermana", "nombrados": 2, "lider": false, "grupo": 2}, {"familiaTag": "", "id": 26, "nombre": "Sofi Sandoval", "total": 3, "detalle": "mamá, papá", "nombrados": 2, "lider": false, "grupo": 3}, {"familiaTag": "", "id": 27, "nombre": "Yanira", "total": 3, "detalle": "Mamá, hermano", "nombrados": 2, "lider": false, "grupo": 1}, {"familiaTag": "", "id": 28, "nombre": "Betsy", "total": 3, "detalle": "Mamá, papá", "nombrados": 2, "lider": false, "grupo": 0}, {"familiaTag": "", "id": 29, "nombre": "Gaby Urteaga", "total": 3, "detalle": "mamá, papá", "nombrados": 2, "lider": false, "grupo": 2}, {"familiaTag": "", "id": 30, "nombre": "Jonatan Barbier", "total": 2, "detalle": "mamá", "nombrados": 1, "lider": false, "grupo": 1}, {"familiaTag": "", "id": 31, "nombre": "Xiomara", "total": 2, "detalle": "+1 acompañante no esp.", "nombrados": 0, "lider": false, "grupo": 3}, {"familiaTag": "Zavaleta Salas", "id": 32, "nombre": "Sofia Salas", "total": 2, "detalle": "+1 acompañante no esp.", "nombrados": 0, "lider": false, "grupo": 0}, {"familiaTag": "", "id": 33, "nombre": "Luicito", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 0}, {"familiaTag": "", "id": 34, "nombre": "Govea Sebastián", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 1}, {"familiaTag": "", "id": 35, "nombre": "Jeremy", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 2}, {"familiaTag": "", "id": 36, "nombre": "Cris", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 0}, {"familiaTag": "", "id": 37, "nombre": "Leandro Loyola", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 1}, {"familiaTag": "Alvarados", "id": 38, "nombre": "Sebastián Alvarado", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 1}, {"familiaTag": "", "id": 39, "nombre": "Sebastian Mercado", "total": 1, "detalle": "Solo", "nombrados": 0, "lider": false, "grupo": 2}, {"familiaTag": "Espinoza", "id": 40, "nombre": "Alondra", "total": 1, "detalle": "con papá", "nombrados": 0, "lider": false, "grupo": 3}, {"familiaTag": "Padillla", "id": 41, "nombre": "Desiré Padilla", "total": 1, "detalle": "Sola (asiste: sí)", "nombrados": 0, "lider": false, "grupo": 3}, {"familiaTag": "", "id": 42, "nombre": "Anita", "total": 1, "detalle": "Sola", "nombrados": 0, "lider": false, "grupo": 3}, {"familiaTag": "", "id": 43, "nombre": "Nicol", "total": 1, "detalle": "Sola", "nombrados": 0, "lider": false, "grupo": 2}, {"familiaTag": "", "id": 44, "nombre": "Valery", "total": 1, "detalle": "Sola", "nombrados": 0, "lider": false, "grupo": 1}, {"familiaTag": "", "id": 45, "nombre": "Nagiely", "total": 1, "detalle": "Sola", "nombrados": 0, "lider": false, "grupo": 2}, {"familiaTag": "", "id": 46, "nombre": "Sarita Cruz", "total": 1, "detalle": "Sola", "nombrados": 0, "lider": false, "grupo": 3}, {"familiaTag": "Zavaleta Salas", "id": 47, "nombre": "Maory", "total": 1, "detalle": "Sola (asiste: sí)", "nombrados": 0, "lider": false, "grupo": 0}, {"familiaTag": "Zavaleta Salas", "id": 48, "nombre": "Joelito", "total": 1, "detalle": "Solo (asiste: sí)", "nombrados": 0, "lider": false, "grupo": 0}];
+
+    const PASTORS = [
+      { id: 901, nombre: 'Pr. Gerson', total: 1, grupo: 4, familiaTag: '' },
+      { id: 902, nombre: 'Hmna Vicenta', total: 1, grupo: 4, familiaTag: '' },
+      { id: 903, nombre: 'Pr. Jefferson Caballero', total: 1, grupo: 4, familiaTag: '' },
+      { id: 904, nombre: 'Pr Angelo', total: 4, grupo: 4, familiaTag: '' },
+      { id: 905, nombre: 'Pr Jair', total: 2, grupo: 4, familiaTag: '' }
+    ];
+
+    let prizes = [
+      { id: 1, nombre: 'Canasta Navideña Especial', entregado: false },
+      { id: 2, nombre: 'Panetón + Chocolate', entregado: false },
+      { id: 3, nombre: 'Premio Sorpresa #1', entregado: false }
+    ];
+    let selectedPrizeId = 1;
+    let winners = [];
+    let excludedFamilyKeys = [];
+    let filtroEquipo = -1;
+    let soundOn = true;
+
+    let participants = []; // { key, label, membersText, total, grupo }
+    let currentAngle = 0;
+    let isSpinning = false;
+    let ledPhase = 0;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTickSound() {
+      if (!soundOn) return;
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(280, audioCtx.currentTime + 0.035);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.045);
+      } catch {}
+    }
+
+    function playWinFanfare() {
+      if (!soundOn) return;
+      try {
+        initAudio();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          const t0 = audioCtx.currentTime + i * 0.11;
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.18, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t0); osc.stop(t0 + 0.48);
+        });
+      } catch {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('btnSound').textContent = soundOn ? '🔊 Sonido: ON' : '🔇 Sonido: OFF';
+    }
+
+    function volverEquipos() {
+      if (window.opener && !window.opener.closed) {
+        window.close();
+      } else {
+        window.location.href = 'index.html';
+      }
+    }
+
+    function cargarEstadoRuleta() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RULETA);
+        if (raw) {
+          const st = JSON.parse(raw);
+          if (Array.isArray(st.prizes) && st.prizes.length) prizes = st.prizes;
+          if (st.selectedPrizeId) selectedPrizeId = st.selectedPrizeId;
+          if (Array.isArray(st.winners)) winners = st.winners;
+          if (Array.isArray(st.excludedFamilyKeys)) excludedFamilyKeys = st.excludedFamilyKeys;
+          if (typeof st.noRepetir === 'boolean') document.getElementById('chkNoRepetir').checked = st.noRepetir;
+        }
+      } catch {}
+    }
+
+    function guardarPremiosState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RULETA, JSON.stringify({
+          prizes,
+          selectedPrizeId,
+          winners,
+          excludedFamilyKeys,
+          noRepetir: document.getElementById('chkNoRepetir').checked
+        }));
+      } catch {}
+    }
+
+    function cargarPersonasBase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PEOPLE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.people) && parsed.people.length > 0) return parsed.people;
+        }
+      } catch {}
+      return FALLBACK_PEOPLE;
+    }
+
+    function reconstruirParticipantes() {
+      let base = [...cargarPersonasBase()];
+      if (document.getElementById('chkIncluirPastores').checked) {
+        base = base.concat(PASTORS);
+      }
+      if (filtroEquipo >= 0) {
+        base = base.filter(p => p.grupo === filtroEquipo);
+      }
+
+      // Agrupar por familiaTag para que los familiares conectados sean 1 sola entrada en la ruleta
+      const byTag = new Map();
+      const units = [];
+      for (const p of base) {
+        const tag = (p.familiaTag || '').trim();
+        if (tag) {
+          const k = 'TAG:' + tag.toLowerCase();
+          if (!byTag.has(k)) {
+            const u = { key: k, label: tag, members: [], total: 0, grupo: p.grupo };
+            byTag.set(k, u);
+            units.push(u);
+          }
+          const u = byTag.get(k);
+          u.members.push(p.nombre);
+          u.total += (p.total || 1);
+        } else {
+          units.push({
+            key: 'ID:' + p.id,
+            label: p.nombre,
+            members: [p.nombre],
+            total: p.total || 1,
+            grupo: p.grupo ?? 0
+          });
+        }
+      }
+
+      const noRep = document.getElementById('chkNoRepetir').checked;
+      participants = units
+        .filter(u => !noRep || !excludedFamilyKeys.includes(u.key))
+        .map(u => ({
+          key: u.key,
+          label: u.label,
+          membersText: u.members.length > 1 ? `${u.members.join(' + ')} (${u.total} pers.)` : `${u.total} persona(s)`,
+          total: u.total,
+          grupo: u.grupo
+        }));
+
+      document.getElementById('lblCountRuleta').textContent = participants.length;
+      document.getElementById('lblParticipantesBadge').textContent = `${participants.length} familias`;
+      drawWheel();
+    }
+
+    function setFiltroEquipo(g, btn) {
+      filtroEquipo = g;
+      document.querySelectorAll('#filterChips .fchip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      reconstruirParticipantes();
+    }
+
+    function restaurarParticipantes() {
+      excludedFamilyKeys = [];
+      guardarPremiosState();
+      reconstruirParticipantes();
+    }
+
+    // PREMIOS CRUD
+    function renderPremios() {
+      const sel = prizes.find(p => p.id === selectedPrizeId) || prizes[0];
+      if (sel) selectedPrizeId = sel.id;
+      document.getElementById('lblPremioActual').textContent = sel ? sel.nombre : 'Sin premio seleccionado';
+
+      document.getElementById('prizeList').innerHTML = prizes.map(p => `
+        <div class="prize-item ${p.id === selectedPrizeId ? 'active' : ''} ${p.entregado ? 'done' : ''}" onclick="seleccionarPremio(${p.id})">
+          <div style="font-size:13px; font-weight:700;">🎁 ${p.nombre}</div>
+          <div style="display:flex; gap:5px;" onclick="event.stopPropagation()">
+            <button class="small-btn" onclick="toggleEntregado(${p.id})" title="Marcar entregado/pendiente">${p.entregado ? '↺' : '✓'}</button>
+            <button class="small-btn" style="color:#fca5a5;" onclick="eliminarPremio(${p.id})" title="Eliminar premio">✕</button>
+          </div>
+        </div>
+      `).join('') || `<div style="font-size:12px; color:var(--muted);">Agrega al menos un premio arriba.</div>`;
+    }
+
+    function agregarPremio() {
+      const inp = document.getElementById('inpNuevoPremio');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const nextId = Math.max(0, ...prizes.map(p => p.id)) + 1;
+      prizes.unshift({ id: nextId, nombre: txt, entregado: false });
+      selectedPrizeId = nextId;
+      inp.value = '';
+      guardarPremiosState();
+      renderPremios();
+    }
+
+    function seleccionarPremio(id) {
+      selectedPrizeId = id;
+      guardarPremiosState();
+      renderPremios();
+    }
+
+    function toggleEntregado(id) {
+      const p = prizes.find(x => x.id === id);
+      if (p) { p.entregado = !p.entregado; guardarPremiosState(); renderPremios(); }
+    }
+
+    function eliminarPremio(id) {
+      prizes = prizes.filter(x => x.id !== id);
+      if (selectedPrizeId === id) selectedPrizeId = prizes[0]?.id || null;
+      guardarPremiosState();
+      renderPremios();
+    }
+
+    function renderGanadores() {
+      document.getElementById('lblWinCount').textContent = winners.length;
+      document.getElementById('winnersList').innerHTML = winners.map((w, i) => `
+        <div class="winner-item">
+          <div>
+            <div style="font-size:13px; font-weight:800; color:#fff;">#${winners.length - i} · ${w.familia}</div>
+            <div style="font-size:11.5px; color:#cbd5e1;">🎁 ${w.premio} · ${w.equipo}</div>
+          </div>
+          <span style="font-size:11px; color:#94a3b8; font-family:monospace;">${w.hora}</span>
+        </div>
+      `).join('') || `<div style="font-size:12px; color:var(--muted);">Aún no hay ganadores registrados.</div>`;
+    }
+
+    function copiarGanadores() {
+      if (!winners.length) return;
+      const lines = ['*🏆 GANADORES DEL SORTEO DE FAMILIAS*', ''];
+      winners.slice().reverse().forEach((w, idx) => {
+        lines.push(`${idx + 1}. *${w.familia}* (${w.equipo}) — 🎁 ${w.premio}`);
+      });
+      navigator.clipboard?.writeText(lines.join('\n'));
+    }
+
+    function limpiarGanadores() {
+      if (!confirm('¿Limpiar historial de ganadores?')) return;
+      winners = [];
+      excludedFamilyKeys = [];
+      guardarPremiosState();
+      renderGanadores();
+      reconstruirParticipantes();
+    }
+
+    // DIBUJO DE LA RULETA GIGANTE EN CANVAS HD
+    function drawWheel() {
+      const canvas = document.getElementById('wheelCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const size = 600;
+      if (canvas.width !== size * dpr) {
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+
+      const cx = size / 2, cy = size / 2;
+      const outerR = size / 2 - 10;
+      const wheelR = outerR - 22;
+
+      // Aro exterior dorado metálico
+      const rimGrad = ctx.createRadialGradient(cx, cy, wheelR, cx, cy, outerR);
+      rimGrad.addColorStop(0, '#78350f');
+      rimGrad.addColorStop(0.4, '#fbbf24');
+      rimGrad.addColorStop(0.8, '#f59e0b');
+      rimGrad.addColorStop(1, '#451a03');
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+
+      // Luces LED parpadeantes alrededor del aro
+      const ledCount = 36;
+      for (let i = 0; i < ledCount; i++) {
+        const a = (i / ledCount) * Math.PI * 2;
+        const lx = cx + Math.cos(a) * (wheelR + 11);
+        const ly = cy + Math.sin(a) * (wheelR + 11);
+        const lit = (i + ledPhase) % 2 === 0;
+        ctx.beginPath();
+        ctx.arc(lx, ly, lit ? 4.8 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = lit ? '#fef08a' : '#78350f';
+        if (lit) {
+          ctx.shadowColor = '#fde047';
+          ctx.shadowBlur = 10;
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      const n = participants.length;
+      if (n === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, wheelR, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 20px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText('No hay familias disponibles', cx, cy);
+        return;
+      }
+
+      const arc = (Math.PI * 2) / n;
+      for (let i = 0; i < n; i++) {
+        const p = participants[i];
+        const startA = currentAngle + i * arc;
+        const endA = startA + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, wheelR, startA, endA);
+        ctx.closePath();
+
+        // Color vibrante basado en equipo o paleta alternada
+        const baseColor = filtroEquipo >= 0 ? SLICE_PALETTE[i % SLICE_PALETTE.length] : (TEAM_COLORS[p.grupo] || SLICE_PALETTE[i % SLICE_PALETTE.length]);
+        ctx.fillStyle = i % 2 === 0 ? baseColor : shadeColor(baseColor, -14);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Texto de la familia
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startA + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        const fontSize = n > 36 ? 10.5 : (n > 20 ? 12.5 : 15);
+        ctx.font = `800 ${fontSize}px Segoe UI, sans-serif`;
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 3;
+        const txt = p.label.length > 21 ? p.label.slice(0, 20) + '…' : p.label;
+        ctx.fillText(txt, wheelR - 14, fontSize * 0.35);
+        ctx.restore();
+      }
+    }
+
+    function shadeColor(hex, percent) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      const r = Math.min(255, Math.max(0, (num >> 16) + percent));
+      const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + percent));
+      const b = Math.min(255, Math.max(0, (num & 0x0000FF) + percent));
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    }
+
+    function getWinnerIndexAtAngle(angle) {
+      const n = participants.length;
+      if (n === 0) return -1;
+      const arc = (Math.PI * 2) / n;
+      // El puntero está arriba = -PI/2 (270°)
+      const norm = ((-Math.PI / 2 - angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      return Math.floor(norm / arc) % n;
+    }
+
+    function girarRuleta() {
+      if (isSpinning) return;
+      if (participants.length === 0) {
+        alert('No quedan familias en la ruleta. Presiona "Restaurar Familias".');
+        return;
+      }
+      initAudio();
+      isSpinning = true;
+      document.getElementById('btnSpin').disabled = true;
+
+      const startAngle = currentAngle;
+      const extraSpins = (6 + Math.random() * 4) * Math.PI * 2;
+      const randomOffset = Math.random() * Math.PI * 2;
+      const targetAngle = startAngle + extraSpins + randomOffset;
+      const duration = 6800; // 6.8 segundos de suspenso profesional
+      const t0 = performance.now();
+      let lastSliceIdx = -1;
+
+      function animate(now) {
+        const elapsed = now - t0;
+        const t = Math.min(1, elapsed / duration);
+        // EaseOutQuart suave y realista
+        const ease = 1 - Math.pow(1 - t, 4);
+        currentAngle = startAngle + (targetAngle - startAngle) * ease;
+
+        const curIdx = getWinnerIndexAtAngle(currentAngle);
+        if (curIdx !== lastSliceIdx && curIdx >= 0) {
+          lastSliceIdx = curIdx;
+          ledPhase = (ledPhase + 1) % 2;
+          playTickSound();
+          const ptr = document.getElementById('pointerEl');
+          ptr.classList.add('tick');
+          setTimeout(() => ptr.classList.remove('tick'), 55);
+          document.getElementById('liveTicker').textContent = `🎯 ${participants[curIdx].label}`;
+        }
+
+        drawWheel();
+
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          isSpinning = false;
+          document.getElementById('btnSpin').disabled = false;
+          const winIdx = getWinnerIndexAtAngle(currentAngle);
+          anunciarGanador(participants[winIdx]);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function anunciarGanador(winner) {
+      if (!winner) return;
+      playWinFanfare();
+      lanzarConfeti();
+
+      const premioObj = prizes.find(p => p.id === selectedPrizeId);
+      const premioNombre = premioObj ? premioObj.nombre : 'Premio Especial';
+      const equipoNombre = TEAM_NAMES[winner.grupo] || 'Equipo';
+
+      if (premioObj) premioObj.entregado = true;
+      // Avanzar automáticamente al siguiente premio pendiente si existe
+      const nextPending = prizes.find(p => !p.entregado);
+      if (nextPending) selectedPrizeId = nextPending.id;
+
+      winners.unshift({
+        familia: winner.label,
+        premio: premioNombre,
+        equipo: equipoNombre,
+        hora: new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+      });
+
+      if (document.getElementById('chkNoRepetir').checked && !excludedFamilyKeys.includes(winner.key)) {
+        excludedFamilyKeys.push(winner.key);
+      }
+
+      guardarPremiosState();
+      renderPremios();
+      renderGanadores();
+
+      document.getElementById('winModalName').textContent = winner.label;
+      document.getElementById('winModalTeam').textContent = equipoNombre;
+      document.getElementById('winModalPrize').textContent = `🎁 ${premioNombre}`;
+      document.getElementById('winModalMembers').textContent = `Integrantes: ${winner.membersText}`;
+      document.getElementById('winModal').style.display = 'flex';
+    }
+
+    function cerrarWinModal() {
+      document.getElementById('winModal').style.display = 'none';
+      reconstruirParticipantes();
+    }
+
+    // CONFETI ANIMADO A PANTALLA COMPLETA
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function lanzarConfeti() {
+      const c = document.getElementById('confettiCanvas');
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      const colors = ['#ef4444', '#3b82f6', '#fbbf24', '#22c55e', '#a855f7', '#ec4899', '#ffffff'];
+      confettiPieces = Array.from({ length: 170 }, () => ({
+        x: Math.random() * c.width,
+        y: -20 - Math.random() * 260,
+        w: 6 + Math.random() * 8,
+        h: 4 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 4.5,
+        vy: 2.5 + Math.random() * 4.8,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      const ctx = c.getContext('2d');
+      let frames = 0;
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+      function step() {
+        frames++;
+        ctx.clearRect(0, 0, c.width, c.height);
+        confettiPieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        if (frames < 260) {
+          confettiAnimId = requestAnimationFrame(step);
+        } else {
+          ctx.clearRect(0, 0, c.width, c.height);
+        }
+      }
+      step();
+    }
+
+    // Animación sutil de luces LED en reposo
+    setInterval(() => {
+      if (!isSpinning) {
+        ledPhase = (ledPhase + 1) % 2;
+        drawWheel();
+      }
+    }, 650);
+
+    cargarEstadoRuleta();
+    renderPremios();
+    renderGanadores();
+    reconstruirParticipantes();
+  </script>
+</body>
+</html>
