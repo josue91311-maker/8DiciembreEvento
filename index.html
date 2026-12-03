@@ -705,7 +705,10 @@
           <div class="navy-panel">
             <div class="navy-head">
               <div class="navy-head-title"><span>🔗</span><span>Vínculos Familiares (Cuentan como 1 sola familia y se mueven juntos)</span></div>
-              <button class="pill-btn edit-only" style="padding:4px 12px; font-size:12px;" onclick="abrirModalFamiliares()">＋ Crear Vínculo</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="pill-btn" style="padding:4px 12px; font-size:12px;" onclick="abrirModalFamiliares()">＋ Crear / Editar Vínculo</button>
+                <button class="pill-btn pill-btn-green" style="padding:4px 12px; font-size:12px;" onclick="descargarIndexHtmlFijo(true)">💾 Grabar en index.html</button>
+              </div>
             </div>
             <div style="padding:18px;" id="vinculosFullContainer"></div>
           </div>
@@ -1761,10 +1764,13 @@
             if (Array.isArray(parsed.people)) {
               parsed.people.forEach(lp => {
                 const target = people.find(p => p.id === lp.id);
-                if (target && lp.asistio) {
-                  target.asistio = true;
-                  target.asistentesReales = lp.asistentesReales || target.total;
-                  target.horaLlegada = lp.horaLlegada || '';
+                if (target) {
+                  if (typeof lp.familiaTag === 'string') target.familiaTag = lp.familiaTag;
+                  if (lp.asistio) {
+                    target.asistio = true;
+                    target.asistentesReales = lp.asistentesReales || target.total;
+                    target.horaLlegada = lp.horaLlegada || '';
+                  }
                 }
               });
             }
@@ -2079,14 +2085,15 @@
       render();
     }
 
-    function abrirModalFamiliares() {
-      if (MODO_PUBLICO_FIJO) return;
+    function abrirModalFamiliares(tagPrecargado = '') {
       const sel = document.getElementById('linkSelectPersonas');
       const sorted = [...people].sort((a, b) => a.nombre.localeCompare(b.nombre));
-      sel.innerHTML = sorted.map(p =>
-        `<option value="${p.id}">${p.nombre} (${p.total}p · ${NAMES[p.grupo]})${p.familiaTag ? ` [🔗 ${p.familiaTag}]` : ''}</option>`
-      ).join('');
-      document.getElementById('linkNombreGrupo').value = '';
+      const tagLower = (tagPrecargado || '').trim().toLowerCase();
+      sel.innerHTML = sorted.map(p => {
+        const isSel = tagLower && (p.familiaTag || '').trim().toLowerCase() === tagLower;
+        return `<option value="${p.id}" ${isSel ? 'selected' : ''}>${p.nombre} (${p.total}p · ${NAMES[p.grupo]})${p.familiaTag ? ` [🔗 ${p.familiaTag}]` : ''}</option>`;
+      }).join('');
+      document.getElementById('linkNombreGrupo').value = tagPrecargado || '';
       renderListaVinculosModal();
       document.getElementById('modalFamiliares').style.display = 'flex';
     }
@@ -2100,24 +2107,44 @@
       if (ids.length < 2) { alert('Selecciona al menos 2 integrantes.'); return; }
       const primero = people.find(x => x.id === ids[0]);
       const grupoDestino = primero ? primero.grupo : 0;
+      // Si ya existía ese nombre de vínculo, reemplazar exactamente sus miembros por los seleccionados
+      people.forEach(p => {
+        if ((p.familiaTag || '').trim().toLowerCase() === tag.toLowerCase() && !ids.includes(p.id)) {
+          p.familiaTag = '';
+        }
+      });
       ids.forEach(id => {
         const p = people.find(x => x.id === id);
         if (p) { p.familiaTag = tag; p.grupo = grupoDestino; }
       });
-      registrarActividad(`Vínculo familiar "${tag}" creado`, '#4f46e5');
+      registrarActividad(`Vínculo familiar "${tag}" guardado (${ids.length} integrantes)`, '#4f46e5');
+      asegurarAsignacionMesas();
       guardarEstado();
       render();
       abrirModalFamiliares();
+      mostrarToast(`🔗 Vínculo "${tag}" guardado`);
+    }
+
+    function quitarPersonaDeVinculo(personId) {
+      const p = people.find(x => x.id === personId);
+      if (!p) return;
+      const oldTag = p.familiaTag;
+      p.familiaTag = '';
+      asegurarAsignacionMesas();
+      guardarEstado();
+      render();
+      mostrarToast(`Se quitó a ${p.nombre} de Familia ${oldTag}`);
     }
 
     function eliminarVinculoFamiliar(tag) {
-      if (MODO_PUBLICO_FIJO) return;
       people.forEach(p => {
         if ((p.familiaTag || '').trim().toLowerCase() === tag.toLowerCase()) p.familiaTag = '';
       });
+      asegurarAsignacionMesas();
       guardarEstado();
       render();
       renderListaVinculosModal();
+      mostrarToast(`Vínculo "${tag}" desconectado`);
     }
 
     function obtenerMapaVinculos() {
@@ -2333,10 +2360,17 @@
                   <strong style="font-size:14.5px; color:#1e3a8a;">🔗 Familia ${tag}</strong>
                   <span style="font-size:12px; font-weight:800; color:${COLORS[g]};">${EMOJIS[g]} ${NAMES[g]} · ${tot} pers.</span>
                 </div>
-                <div style="font-size:12.5px; color:#334155; display:flex; flex-direction:column; gap:4px;">
-                  ${list.map(m => `<div>• <strong>${m.nombre}</strong> (${m.total} pers. — ${m.detalle})</div>`).join('')}
+                <div style="font-size:12.5px; color:#334155; display:flex; flex-direction:column; gap:5px;">
+                  ${list.map(m => `
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                      <span>• <strong>${m.nombre}</strong> (${m.total} pers. — ${m.detalle})</span>
+                      <button class="icon-btn" style="font-size:10.5px; padding:1px 6px; color:#dc2626;" onclick="quitarPersonaDeVinculo(${m.id})" title="Quitar de este vínculo">✕</button>
+                    </div>`).join('')}
                 </div>
-                ${MODO_PUBLICO_FIJO ? '' : `<div style="margin-top:10px; text-align:right;"><button class="icon-btn" style="color:#dc2626;" onclick="eliminarVinculoFamiliar('${tag.replace(/'/g, "\\'")}')">Desconectar vínculo</button></div>`}
+                <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:6px;">
+                  <button class="icon-btn" onclick="abrirModalFamiliares('${tag.replace(/'/g, "\\'")}')" title="Editar integrantes de este vínculo">✏️ Editar</button>
+                  <button class="icon-btn" style="color:#dc2626;" onclick="eliminarVinculoFamiliar('${tag.replace(/'/g, "\\'")}')">Desconectar todo</button>
+                </div>
               </div>`;
           }).join('') + `</div>`;
       }
