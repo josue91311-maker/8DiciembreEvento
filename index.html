@@ -604,22 +604,22 @@
         <section id="vista-mesas" class="view-pane">
           <div class="navy-panel">
             <div class="navy-head">
-              <div class="navy-head-title"><span>🪑</span><span>Distribución Dinámica de Mesas (Familias Completas y Vínculos)</span></div>
+              <div class="navy-head-title"><span>🪑</span><span>Distribución Dinámica de Mesas (Mover Manualmente, Intercambiar y Familias)</span></div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="pill-btn edit-only" style="padding:5px 12px; font-size:12px;" onclick="abrirModalPastor(null)">🕊 ＋ Agregar Pastor</button>
+                <button class="pill-btn" style="padding:5px 12px; font-size:12px;" onclick="abrirModalPastor(null)">🕊 ＋ Agregar Pastor</button>
                 <button class="pill-btn" style="padding:5px 12px; font-size:12px;" onclick="copiarMesasWhatsApp()">📋 Copiar Mesas WhatsApp</button>
                 <button class="pill-btn pill-btn-green" style="padding:5px 13px; font-size:12px;" onclick="descargarIndexHtmlFijo(true)">💾 Grabar Mesas en index.html</button>
               </div>
             </div>
 
             <!-- Panel de Controles de Mesas -->
-            <div style="padding:16px 18px; background:#f8fafc; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
-              <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+            <div style="padding:16px 18px; background:#f8fafc; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;">
+              <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
                 <div style="display:flex; align-items:center; gap:7px; background:#fff; border:1px solid #cbd5e1; padding:6px 11px; border-radius:10px;">
-                  <span style="font-size:12.5px; font-weight:800; color:#0f172a;">🪑 N° de Mesas:</span>
+                  <span style="font-size:12.5px; font-weight:800; color:#0f172a;">🪑 Mesas:</span>
                   <input id="inpNumMesas" type="number" min="1" max="40" value="10" onchange="cambiarCantidadMesas(this.value)"
-                    style="width:58px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:7px; font-weight:800; font-size:13.5px; text-align:center;" />
-                  <div class="edit-only" style="display:flex; gap:4px;">
+                    style="width:56px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:7px; font-weight:800; font-size:13.5px; text-align:center;" />
+                  <div style="display:flex; gap:4px;">
                     <button class="icon-btn" onclick="cambiarCantidadMesas(8)">8</button>
                     <button class="icon-btn" onclick="cambiarCantidadMesas(10)">10</button>
                     <button class="icon-btn" onclick="cambiarCantidadMesas(12)">12</button>
@@ -628,7 +628,7 @@
                 </div>
 
                 <div style="display:flex; align-items:center; gap:7px; background:#fff; border:1px solid #cbd5e1; padding:6px 11px; border-radius:10px;">
-                  <span style="font-size:12.5px; font-weight:800; color:#5b21b6;">🕊 Pastores y sus familias:</span>
+                  <span style="font-size:12.5px; font-weight:800; color:#5b21b6;">🕊 Pastores:</span>
                   <select id="selModoPastoresMesas" onchange="cambiarModoPastoresMesas(this.value)"
                     style="border:1px solid #cbd5e1; border-radius:7px; padding:4px 8px; font-size:12.5px; font-weight:700; color:#0f172a; cursor:pointer;">
                     <option value="MEZCLAR">Incluir mezclados en las mesas</option>
@@ -637,18 +637,29 @@
                   </select>
                 </div>
 
-                <button class="pill-btn pill-btn-gold edit-only" onclick="mezclarMesasAnimado()">🎲 Mezclar Familias en Mesas</button>
-                <button class="pill-btn edit-only" onclick="repartirEnMesas(false)">⚖️ Balancear Exacto</button>
+                <label style="display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #cbd5e1; padding:7px 11px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer;" title="Desmárcalo si deseas mover a cada persona por separado aunque tengan vínculo familiar">
+                  <input type="checkbox" id="chkAgruparVinculosMesas" checked onchange="toggleAgruparVinculosMesas(this.checked)" />
+                  <span>🔗 Unir vínculos</span>
+                </label>
+
+                <button class="pill-btn pill-btn-gold" onclick="mezclarMesasAnimado()">🎲 Mezclar</button>
+                <button class="pill-btn" onclick="repartirEnMesas(false)">⚖️ Balancear</button>
               </div>
 
-              <input id="searchMesas" class="search-input" style="max-width:260px;" type="text" placeholder="🔍 ¿En qué mesa está...?" oninput="render()" />
+              <input id="searchMesas" class="search-input" style="max-width:250px;" type="text" placeholder="🔍 ¿En qué mesa está...?" oninput="render()" />
+            </div>
+
+            <!-- Barra de aviso cuando está activo el modo Intercambiar Lugar (⇄) -->
+            <div id="swapBannerMesas" style="display:none; padding:10px 18px; background:#fef3c7; border-bottom:1px solid #f59e0b; color:#92400e; font-size:13px; font-weight:800; align-items:center; justify-content:space-between; gap:10px;">
+              <span id="swapBannerText">⇄ Selecciona otra persona/familia para intercambiar de mesa...</span>
+              <button class="icon-btn" onclick="cancelarIntercambioMesa()">✕ Cancelar</button>
             </div>
 
             <!-- Resumen estadístico de sillas por mesa -->
             <div id="mesasResumenStrip" style="padding:12px 18px; background:#ffffff; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; gap:16px; font-size:12.5px; font-weight:700; color:#334155;"></div>
 
             <!-- Grid de Mesas -->
-            <div id="mesasGridContainer" style="padding:18px; display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; background:#f1f5f9;"></div>
+            <div id="mesasGridContainer" style="padding:18px; display:grid; grid-template-columns:repeat(auto-fit, minmax(295px, 1fr)); gap:16px; background:#f1f5f9;"></div>
           </div>
         </section>
 
@@ -1645,10 +1656,13 @@
     let mesasState = {
       numMesas: 10,
       modoPastores: 'MEZCLAR', // 'MEZCLAR', 'MESA_PASTORAL', 'EXCLUIR'
+      agruparVinculos: true,   // true = une vínculos familiares; false = mueve persona por persona
+      separados: {},           // 'ID:18': true -> personas despegadas manualmente de su bloque en mesas
       asignacion: {}           // unitKey -> indice de mesa (0 .. numMesas-1)
     };
     let draggedId = null;
     let draggedMesaUnitKey = null;
+    let swapSourceMesaUnitKey = null;
     let vistaActual = 'inicio';
 
     function irVista(v) {
@@ -1737,7 +1751,11 @@
             pastors = Array.isArray(SNAPSHOT_PASTORES) && SNAPSHOT_PASTORES.length ? SNAPSHOT_PASTORES.map(normalizarPersona) : initialPastors.map(normalizarPersona);
             activityLog = Array.isArray(SNAPSHOT_ACTIVIDAD) ? SNAPSHOT_ACTIVIDAD : [];
             if (SNAPSHOT_MESAS && typeof SNAPSHOT_MESAS === 'object') {
-              mesasState = { numMesas: 10, modoPastores: 'MEZCLAR', asignacion: {}, ...SNAPSHOT_MESAS };
+              mesasState = { numMesas: 10, modoPastores: 'MEZCLAR', agruparVinculos: true, separados: {}, asignacion: {}, ...SNAPSHOT_MESAS };
+            }
+            // Si en este dispositivo ya acomodaron mesas manualmente, respetar su acomodo local
+            if (parsed.mesasState && typeof parsed.mesasState === 'object') {
+              mesasState = { numMesas: 10, modoPastores: 'MEZCLAR', agruparVinculos: true, separados: {}, asignacion: {}, ...parsed.mesasState };
             }
             // Mergear asistencias marcadas en este dispositivo si existen
             if (Array.isArray(parsed.people)) {
@@ -2514,10 +2532,13 @@
     function construirUnidadesParaMesas() {
       const byTag = new Map();
       const units = [];
+      const unir = mesasState.agruparVinculos !== false;
+      const sep = mesasState.separados || {};
 
       function pushPerson(p, esPastor) {
+        const indivKey = (esPastor ? 'PASTOR:' : 'ID:') + p.id;
         const tag = (p.familiaTag || '').trim();
-        if (tag) {
+        if (unir && tag && !sep[indivKey]) {
           const k = 'TAG:' + tag.toLowerCase();
           if (!byTag.has(k)) {
             const u = { key: k, titulo: `Familia ${tag}`, tag, members: [], total: 0, esPastor: false, tieneLider: false };
@@ -2525,17 +2546,18 @@
             units.push(u);
           }
           const u = byTag.get(k);
-          u.members.push({ ...p, esPastor });
+          u.members.push({ ...p, esPastor, indivKey });
           u.total += (p.total || 1);
           if (esPastor) u.esPastor = true;
           if (p.lider) u.tieneLider = true;
         } else {
-          const k = (esPastor ? 'PASTOR:' : 'ID:') + p.id;
           units.push({
-            key: k,
+            key: indivKey,
             titulo: p.nombre,
             tag: '',
-            members: [{ ...p, esPastor }],
+            fueSeparado: !!(tag && sep[indivKey]),
+            tagOriginal: tag,
+            members: [{ ...p, esPastor, indivKey }],
             total: p.total || 1,
             esPastor,
             tieneLider: !!p.lider
@@ -2553,14 +2575,13 @@
     function asegurarAsignacionMesas() {
       const n = Math.max(1, Math.min(40, parseInt(mesasState.numMesas, 10) || 10));
       mesasState.numMesas = n;
-      if (!mesasState.asignacion || typeof mesasState.asignacion !== 'object') {
-        mesasState.asignacion = {};
-      }
+      if (!mesasState.asignacion || typeof mesasState.asignacion !== 'object') mesasState.asignacion = {};
+      if (!mesasState.separados || typeof mesasState.separados !== 'object') mesasState.separados = {};
+
       const units = construirUnidadesParaMesas();
       const sums = Array(n).fill(0);
-
-      // Sumar primero los que ya tienen mesa válida
       const sinMesa = [];
+
       for (const u of units) {
         const mIdx = mesasState.asignacion[u.key];
         if (typeof mIdx === 'number' && mIdx >= 0 && mIdx < n) {
@@ -2570,7 +2591,6 @@
         }
       }
 
-      // Asignar los nuevos o fuera de rango a la mesa con menos personas (LPT)
       sinMesa.sort((a, b) => b.total - a.total);
       for (const u of sinMesa) {
         let minIdx = 0;
@@ -2581,7 +2601,6 @@
     }
 
     function repartirEnMesas(aleatorio = false) {
-      if (MODO_PUBLICO_FIJO) return;
       const n = Math.max(1, Math.min(40, parseInt(mesasState.numMesas, 10) || 10));
       mesasState.numMesas = n;
       const units = construirUnidadesParaMesas();
@@ -2594,7 +2613,6 @@
           const j = Math.floor(Math.random() * (i + 1));
           [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
         }
-        // Mantener los bloques muy grandes primero con ligera variación para buen balance
         ordered.sort((a, b) => (b.total >= 4 || a.total >= 4) ? (b.total - a.total) : 0);
       } else {
         ordered.sort((a, b) => b.total - a.total || a.titulo.localeCompare(b.titulo));
@@ -2613,9 +2631,8 @@
     }
 
     function mezclarMesasAnimado() {
-      if (MODO_PUBLICO_FIJO) return;
       let ticks = 0;
-      mostrarToast(`🎲 Mezclando familias en ${mesasState.numMesas} mesas...`);
+      mostrarToast(`🎲 Mezclando en ${mesasState.numMesas} mesas...`);
       const t = setInterval(() => {
         ticks++;
         repartirEnMesas(true);
@@ -2630,7 +2647,6 @@
     }
 
     function cambiarCantidadMesas(val) {
-      if (MODO_PUBLICO_FIJO) return;
       const n = Math.max(1, Math.min(40, parseInt(val, 10) || 10));
       mesasState.numMesas = n;
       repartirEnMesas(false);
@@ -2639,7 +2655,6 @@
     }
 
     function cambiarModoPastoresMesas(modo) {
-      if (MODO_PUBLICO_FIJO) return;
       mesasState.modoPastores = modo;
       repartirEnMesas(false);
       const txt = modo === 'MEZCLAR' ? 'Pastores y sus familias mezclados en las mesas'
@@ -2648,30 +2663,102 @@
       mostrarToast(`🕊 ${txt}`);
     }
 
-    function moverUnidadMesa(unitKey, nuevaMesa) {
-      if (MODO_PUBLICO_FIJO) return;
-      mesasState.asignacion[unitKey] = parseInt(nuevaMesa, 10);
+    function toggleAgruparVinculosMesas(checked) {
+      mesasState.agruparVinculos = !!checked;
+      if (checked) mesasState.separados = {};
+      asegurarAsignacionMesas();
       guardarEstado();
       render();
+      mostrarToast(checked
+        ? '🔗 Vínculos familiares unidos en la misma mesa'
+        : '👤 Modo individual activo: puedes mover a cada persona por separado');
     }
 
-    function onDragStartMesaUnit(ev, unitKey) {
-      if (MODO_PUBLICO_FIJO) return;
-      draggedMesaUnitKey = unitKey;
+    function moverUnidadMesaEnc(encKey, nuevaMesa) {
+      const unitKey = decodeURIComponent(encKey);
+      const dest = parseInt(nuevaMesa, 10);
+      mesasState.asignacion[unitKey] = dest;
+      guardarEstado();
+      render();
+      mostrarToast(`🪑 Movido a Mesa ${dest + 1}`);
+    }
+
+    function separarPersonaDeBloqueMesa(indivKey, nuevaMesa) {
+      if (!mesasState.separados) mesasState.separados = {};
+      mesasState.separados[indivKey] = true;
+      mesasState.asignacion[indivKey] = parseInt(nuevaMesa, 10);
+      guardarEstado();
+      render();
+      mostrarToast(`👤 Persona movida individualmente a Mesa ${parseInt(nuevaMesa, 10) + 1}`);
+    }
+
+    function reunirPersonaABloqueMesaEnc(encKey) {
+      const indivKey = decodeURIComponent(encKey);
+      if (mesasState.separados) delete mesasState.separados[indivKey];
+      guardarEstado();
+      render();
+      mostrarToast('🔗 Persona reunida nuevamente con su vínculo familiar');
+    }
+
+    function iniciarOCompletarIntercambioMesaEnc(encKey, encTit) {
+      const unitKey = decodeURIComponent(encKey);
+      const titulo = decodeURIComponent(encTit);
+      if (!swapSourceMesaUnitKey) {
+        swapSourceMesaUnitKey = unitKey;
+        const banner = document.getElementById('swapBannerMesas');
+        const txt = document.getElementById('swapBannerText');
+        if (banner && txt) {
+          txt.textContent = `⇄ Seleccionado "${titulo}" (Mesa ${(mesasState.asignacion[unitKey] ?? 0) + 1}). Ahora haz clic en ⇄ de otra persona/familia para cambiarlos de lugar.`;
+          banner.style.display = 'flex';
+        }
+        renderVistaMesas();
+        return;
+      }
+      if (swapSourceMesaUnitKey === unitKey) {
+        cancelarIntercambioMesa();
+        return;
+      }
+      const mA = mesasState.asignacion[swapSourceMesaUnitKey] ?? 0;
+      const mB = mesasState.asignacion[unitKey] ?? 0;
+      mesasState.asignacion[swapSourceMesaUnitKey] = mB;
+      mesasState.asignacion[unitKey] = mA;
+      swapSourceMesaUnitKey = null;
+      const banner = document.getElementById('swapBannerMesas');
+      if (banner) banner.style.display = 'none';
+      guardarEstado();
+      render();
+      mostrarToast(`⇄ ¡Lugares intercambiados entre Mesa ${mA + 1} y Mesa ${mB + 1}!`);
+    }
+
+    function cancelarIntercambioMesa() {
+      swapSourceMesaUnitKey = null;
+      const banner = document.getElementById('swapBannerMesas');
+      if (banner) banner.style.display = 'none';
+      renderVistaMesas();
+    }
+
+    function onDragStartMesaUnitEnc(ev, encKey) {
+      draggedMesaUnitKey = decodeURIComponent(encKey);
       ev.dataTransfer.effectAllowed = 'move';
+    }
+    function onDragOverMesaCard(ev) {
+      ev.preventDefault();
+      ev.currentTarget.classList.add('drag-over');
     }
     function onDropMesaCard(ev, mIdx) {
       ev.preventDefault();
       ev.currentTarget.classList.remove('drag-over');
-      if (!MODO_PUBLICO_FIJO && draggedMesaUnitKey) {
-        moverUnidadMesa(draggedMesaUnitKey, mIdx);
+      if (draggedMesaUnitKey) {
+        mesasState.asignacion[draggedMesaUnitKey] = mIdx;
         draggedMesaUnitKey = null;
+        guardarEstado();
+        render();
+        mostrarToast(`🪑 Movido a Mesa ${mIdx + 1}`);
       }
     }
 
     // CRUD PASTORES Y SUS FAMILIAS
     function abrirModalPastor(id) {
-      if (MODO_PUBLICO_FIJO) return;
       if (id === null) {
         document.getElementById('modalPastorTitulo').textContent = '🕊 Agregar Pastor y Familia';
         document.getElementById('pastorEditId').value = '';
@@ -2740,9 +2827,11 @@
       if (badgeMesas) badgeMesas.textContent = mesasState.modoPastores === 'MESA_PASTORAL' ? `${n}+1` : n;
 
       const inpN = document.getElementById('inpNumMesas');
-      if (inpN) { inpN.value = n; inpN.disabled = MODO_PUBLICO_FIJO; }
+      if (inpN) inpN.value = n;
       const selM = document.getElementById('selModoPastoresMesas');
-      if (selM) { selM.value = mesasState.modoPastores; selM.disabled = MODO_PUBLICO_FIJO; }
+      if (selM) selM.value = mesasState.modoPastores;
+      const chkUnir = document.getElementById('chkAgruparVinculosMesas');
+      if (chkUnir) chkUnir.checked = mesasState.agruparVinculos !== false;
 
       const units = construirUnidadesParaMesas();
       const qM = (document.getElementById('searchMesas')?.value || '').trim().toLowerCase();
@@ -2764,8 +2853,8 @@
         strip.innerHTML = `
           <span>👥 Personas en ${n} mesas: <strong style="color:#0f172a;">${totalSentados}</strong></span>
           <span>🪑 Promedio: <strong style="color:#1877f2;">${promSillas} sillas/mesa</strong></span>
-          <span>⚖️ Rango por mesa: <strong style="color:#16a34a;">Mín ${minSillas} — Máx ${maxSillas} sillas</strong></span>
-          <span>🏠 Familias / bloques: <strong>${units.length}</strong></span>
+          <span>⚖️ Rango: <strong style="color:#16a34a;">Mín ${minSillas} — Máx ${maxSillas} sillas</strong></span>
+          <span style="color:#64748b; font-weight:600;">💡 Arrastra, usa el selector <strong>M1..M${n}</strong> o presiona <strong>⇄</strong> para intercambiar lugares</span>
           ${mesasState.modoPastores === 'MESA_PASTORAL' ? `<span style="color:#5b21b6;">⭐ +1 Mesa Pastoral (${pastorTotal} sillas)</span>` : ''}
         `;
       }
@@ -2775,7 +2864,6 @@
 
       let cardsHtml = '';
 
-      // Si eligió Mesa Pastoral aparte, mostrarla destacada primero
       if (mesasState.modoPastores === 'MESA_PASTORAL' && pastors.length > 0) {
         const pastFiltered = pastors.filter(p => !qM || `${p.nombre} ${p.detalle}`.toLowerCase().includes(qM));
         if (pastFiltered.length > 0 || !qM) {
@@ -2797,7 +2885,7 @@
                     </div>
                     <div style="display:flex; align-items:center; gap:5px;">
                       <span class="count-box">${p.total}</span>
-                      ${MODO_PUBLICO_FIJO ? '' : `<button class="icon-btn" onclick="abrirModalPastor(${p.id})">✏️</button>`}
+                      <button class="icon-btn" onclick="abrirModalPastor(${p.id})">✏️</button>
                     </div>
                   </div>
                 `).join('')}
@@ -2815,41 +2903,59 @@
         if (filteredU.length === 0 && qM) return '';
 
         return `
-          <div class="team-col" ${MODO_PUBLICO_FIJO ? '' : `ondragover="onDragOverGroup(event)" ondragleave="onDragLeaveGroup(event)" ondrop="onDropMesaCard(event, ${m.idx})"`}>
+          <div class="team-col" ondragover="onDragOverMesaCard(event)" ondragleave="onDragLeaveGroup(event)" ondrop="onDropMesaCard(event, ${m.idx})">
             <div class="team-col-head" style="background:linear-gradient(90deg, #0b2545, #194a84);">
               <div>
                 <div style="font-size:15px; font-weight:800;">🪑 Mesa ${m.idx + 1}</div>
-                <div style="font-size:11.5px; opacity:0.88;">${m.uList.length} bloque(s) familiar(es)</div>
+                <div style="font-size:11.5px; opacity:0.88;">${m.uList.length} grupo(s) / persona(s)</div>
               </div>
               <div style="background:rgba(251,191,36,0.25); border:1px solid rgba(251,191,36,0.6); color:#fde047; padding:4px 11px; border-radius:999px; font-weight:900; font-size:13px;">${m.sillas} sillas</div>
             </div>
             <div>
               ${filteredU.map(u => {
-                const subLines = u.members.map(mb => {
-                  const eqDot = mb.esPastor ? '🕊' : EMOJIS[mb.grupo ?? 0];
-                  return `${eqDot} ${mb.nombre} (${mb.total} · ${mb.detalle})`;
-                }).join('<br/>');
+                const encKey = encodeURIComponent(u.key);
+                const encTit = encodeURIComponent(u.titulo);
+                const isSwapSelected = swapSourceMesaUnitKey === u.key;
+                const multiMembers = u.members.length > 1;
+
+                const subLines = multiMembers
+                  ? u.members.map(mb => {
+                      const eqDot = mb.esPastor ? '🕊' : EMOJIS[mb.grupo ?? 0];
+                      return `
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:3px 0; border-top:1px dashed #e2e8f0; margin-top:3px;">
+                          <span>${eqDot} <strong>${mb.nombre}</strong> (${mb.total} · ${mb.detalle})</span>
+                          <select class="sel-group" style="font-size:10.5px; padding:1px 4px;" onchange="separarPersonaDeBloqueMesa('${mb.indivKey}', this.value)" title="Mover solo a esta persona a otra mesa">
+                            ${Array.from({ length: n }, (_, k) => `<option value="${k}" ${k === m.idx ? 'selected' : ''}>↗ M${k + 1}</option>`).join('')}
+                          </select>
+                        </div>`;
+                    }).join('')
+                  : (() => {
+                      const mb = u.members[0];
+                      const eqDot = mb.esPastor ? '🕊' : EMOJIS[mb.grupo ?? 0];
+                      return `${eqDot} ${mb.detalle}`;
+                    })();
+
                 return `
-                  <div class="member-row" ${MODO_PUBLICO_FIJO ? '' : `draggable="true" ondragstart="onDragStartMesaUnit(event, '${u.key.replace(/'/g, "\\'")}')"`}>
-                    <div style="min-width:0;">
+                  <div class="member-row" style="cursor:grab; ${isSwapSelected ? 'background:#fef3c7; outline:2px solid #f59e0b;' : ''}" draggable="true" ondragstart="onDragStartMesaUnitEnc(event, '${encKey}')">
+                    <div style="min-width:0; flex:1;">
                       <div style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                         ${u.esPastor ? '<span class="badge-link" style="background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe;">🕊 PASTOR</span>' : ''}
                         ${u.tieneLider ? '<span class="badge-lider">★ LÍDER</span>' : ''}
                         ${u.tag ? `<span class="badge-link">🔗 ${u.titulo}</span>` : `<span>${u.titulo}</span>`}
+                        ${u.fueSeparado ? `<button class="icon-btn" style="font-size:10px; padding:1px 5px; color:#3730a3;" onclick="reunirPersonaABloqueMesaEnc('${encKey}')" title="Volver a unir con Familia ${u.tagOriginal}">↩ Unir ${u.tagOriginal}</button>` : ''}
                       </div>
                       <div style="font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.35;">${subLines}</div>
                     </div>
-                    <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                    <div style="display:flex; align-items:center; gap:4px; flex-shrink:0; align-self:flex-start;">
                       <span class="count-box">${u.total}</span>
-                      ${MODO_PUBLICO_FIJO ? '' : `
-                        ${u.esPastor && u.members.length === 1 ? `<button class="icon-btn" onclick="abrirModalPastor(${u.members[0].id})" title="Editar Pastor">✏️</button>` : ''}
-                        <select class="sel-group" onchange="moverUnidadMesa('${u.key.replace(/'/g, "\\'")}', this.value)" title="Cambiar de mesa">
-                          ${Array.from({ length: n }, (_, k) => `<option value="${k}" ${k === m.idx ? 'selected' : ''}>M${k + 1}</option>`).join('')}
-                        </select>
-                      `}
+                      <button class="icon-btn" style="${isSwapSelected ? 'background:#f59e0b;color:#fff;border-color:#d97706;' : ''}" onclick="iniciarOCompletarIntercambioMesaEnc('${encKey}', '${encTit}')" title="Intercambiar de lugar con alguien de otra mesa">⇄</button>
+                      ${u.esPastor && u.members.length === 1 ? `<button class="icon-btn" onclick="abrirModalPastor(${u.members[0].id})" title="Editar Pastor">✏️</button>` : ''}
+                      <select class="sel-group" onchange="moverUnidadMesaEnc('${encKey}', this.value)" title="Mover a otra mesa">
+                        ${Array.from({ length: n }, (_, k) => `<option value="${k}" ${k === m.idx ? 'selected' : ''}>M${k + 1}</option>`).join('')}
+                      </select>
                     </div>
                   </div>`;
-              }).join('') || `<div style="padding:16px; text-align:center; font-size:12px; color:var(--muted);">Mesa vacía</div>`}
+              }).join('') || `<div style="padding:16px; text-align:center; font-size:12px; color:var(--muted);">Arrastra a alguien aquí</div>`}
             </div>
           </div>`;
       }).join('');
